@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>健康防線塔防戰｜題庫優化版</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+:root{--bg:#07111f;--panel:#102033;--panel2:#172b43;--line:#31506f;--text:#f8fafc;--muted:#b9c6d6;--blue:#38bdf8;--purple:#a78bfa;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--pink:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Noto Sans TC',system-ui,sans-serif}
+body{display:flex;align-items:center;justify-content:center;padding:10px}
+.game-shell{width:min(100%,470px);height:min(100dvh,890px);display:flex;flex-direction:column;gap:8px}
+.topbar{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
+.stat{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:7px 6px;text-align:center;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.stat small{display:block;color:var(--muted);font-weight:700;font-size:11px}
+.stat b{display:block;color:var(--blue);font-size:19px;line-height:1.1}
+.stat .life{color:#fb7185}.stat .wave{color:var(--purple)}
+.stage{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;border:1px solid #20384f;background:radial-gradient(circle at 50% 0%,#17385a 0,#07111f 62%)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,17,31,.96),rgba(10,20,34,.94));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center;gap:14px;overflow-y:auto}
+.title{font-weight:900;font-size:26px;line-height:1.25;color:#e0f2fe}
+.subtitle{color:#dbeafe;line-height:1.8;font-size:15px}
+.note{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);border-radius:14px;padding:12px;text-align:left;color:#dce9f8;line-height:1.75;font-size:13px}
+.btn{border:0;border-radius:14px;background:linear-gradient(135deg,#0284c7,#7c3aed);color:white;font-weight:900;font-size:17px;padding:13px 28px;cursor:pointer;box-shadow:0 10px 22px rgba(56,189,248,.22);font-family:inherit}
+.btn:active{transform:scale(.98)}.btn.secondary{background:#1e293b;border:1px solid #475569;box-shadow:none;font-size:14px;padding:10px 18px}
+.question{background:linear-gradient(180deg,#12263b,#0d1b2e);border:1px solid var(--line);border-radius:16px;padding:9px 10px;min-height:126px}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+.tag{font-size:12px;background:rgba(56,189,248,.15);border:1px solid rgba(56,189,248,.35);color:#7dd3fc;border-radius:999px;padding:4px 8px;font-weight:700}
+.hint{font-size:12px;color:var(--muted)}.qtext{font-weight:900;line-height:1.45;font-size:15px;margin-bottom:7px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ans{border:1px solid #405a75;background:#14263b;color:#f8fafc;border-radius:11px;padding:8px 7px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;min-height:38px}
+.ans:active{transform:scale(.98);background:#1e3a5f}
+.feedback{font-size:12.5px;line-height:1.45;color:#dbeafe;min-height:19px;margin-top:6px}
+.feedback.ok{color:#86efac}.feedback.bad{color:#fca5a5}
+.towerbar{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
+.tower-btn{height:66px;border-radius:14px;border:1px solid #405a75;background:#14263b;color:white;font-family:inherit;cursor:pointer;padding:5px 3px;font-weight:900}
+.tower-btn b{display:block;font-size:18px}.tower-btn span{display:block;font-size:10px;color:#cbd5e1;line-height:1.25}
+.tower-btn.selected{outline:2px solid var(--blue);background:#173a58}.tower-btn:disabled{opacity:.45;filter:grayscale(.45)}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.ctrl{height:44px;border-radius:14px;border:1px solid #405a75;background:#14263b;color:white;font-size:13px;font-weight:900;font-family:inherit;cursor:pointer}
+.ctrl:active{transform:scale(.98);background:#1e3a5f}
+.select{height:44px;border-radius:14px;border:1px solid #405a75;background:#14263b;color:#bae6fd;font-size:13px;font-weight:800;font-family:inherit;padding:0 8px}
+.review{width:100%;max-height:270px;overflow:auto;text-align:left;display:flex;flex-direction:column;gap:8px}
+.review-item{background:#0f2033;border:1px solid #304b69;border-radius:12px;padding:10px;line-height:1.55}
+.review-item b{color:#e2e8f0}.review-item span{display:block;color:#86efac;font-size:13px;margin-top:3px}.review-item em{display:block;color:#fca5a5;font-size:13px;font-style:normal;margin-top:3px}
+@media(max-height:720px){.tower-btn{height:56px}.question{min-height:108px}.ans{padding:6px 5px;font-size:12px;min-height:34px}.title{font-size:22px}.subtitle{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="game-shell">
+  <div class="topbar">
+    <div class="stat"><small>健康值</small><b class="life" id="life">12</b></div>
+    <div class="stat"><small>能量</small><b id="energy">0</b></div>
+    <div class="stat"><small>分數</small><b id="score">0</b></div>
+    <div class="stat"><small>波次</small><b class="wave" id="wave">1/7</b></div>
+  </div>
+
+  <div class="stage">
+    <canvas id="game" width="440" height="550"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="title">🛡️ 健康防線塔防戰</div>
+      <div class="subtitle">題庫優化版：能量只靠答題取得，擊殺怪物不再增加能量。</div>
+      <div class="note">
+        <b>新版規則：</b><br>
+        1. 起始能量為 <b>0</b>，需先答題累積資源。<br>
+        2. 答對題目：+60 能量。<br>
+        3. 答錯題目：-30 能量，最低不低於 0，並列入結束複習。<br>
+        4. 擊殺怪物只增加分數，不增加能量。<br>
+        5. 題庫擴充為多分類題目，並採用大題庫隨機抽題，降低重複率。<br><br>
+        <b>塔種功能：</b>🧘 緩速｜🏃 快攻｜🥗 範圍｜💬 重砲。
+      </div>
+      <button class="btn" id="startBtn">開始防守 ▶</button>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="qtop"><span class="tag" id="tag">健康任務</span><span class="hint" id="hint">答題取得能量</span></div>
+    <div class="qtext" id="qtext">開始後會出現健康題目。</div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <div class="towerbar">
+    <button class="tower-btn" data-type="emotion"><b>🧘</b><span>情緒塔<br>緩速｜90</span></button>
+    <button class="tower-btn" data-type="sport"><b>🏃</b><span>運動塔<br>快攻｜110</span></button>
+    <button class="tower-btn" data-type="food"><b>🥗</b><span>營養塔<br>範圍｜145</span></button>
+    <button class="tower-btn" data-type="support"><b>💬</b><span>支持塔<br>重砲｜180</span></button>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl" id="pauseBtn">暫停</button>
+    <button class="ctrl" id="nextQBtn">換題</button>
+    <select class="select" id="difficulty">
+      <option value="easy">簡易</option>
+      <option value="normal" selected>普通</option>
+      <option value="hard">挑戰</option>
+    </select>
+  </div>
+</div>
+
+<script>
+// =============================
+// 題庫區：可自行增減題目
+// cat=分類、q=題目、o=選項、a=正確答案索引、exp=解釋
+// =============================
+const QUESTIONS=[
+  {cat:'情緒健康',q:'情緒來的時候，較健康的第一步是？',o:['壓下去不要想','先辨認並命名情緒','立刻責怪自己','假裝完全沒事'],a:1,exp:'先辨認情緒，才能進一步選擇合適的調節方式。'},
+  {cat:'情緒健康',q:'朋友情緒低落時，較合適的陪伴方式是？',o:['叫他不要想太多','先聽他說並表達理解','立刻說教','拿他和別人比較'],a:1,exp:'陪伴不一定要馬上解決問題，傾聽、同理與確認安全很重要。'},
+  {cat:'情緒健康',q:'下列哪一項比較接近「情緒覺察」？',o:['知道自己正在焦慮','把情緒都怪給別人','完全不承認情緒','用暴怒處理壓力'],a:0,exp:'情緒覺察是注意到自己的感受、身體反應與可能原因。'},
+  {cat:'情緒健康',q:'面對焦慮時，下列哪一項較可能幫助自己穩定？',o:['規律呼吸並回到當下','不斷責怪自己','完全不睡覺','馬上做最壞想像'],a:0,exp:'規律呼吸、身體放鬆與回到當下有助降低焦慮反應。'},
+  {cat:'情緒健康',q:'下列哪一項較不是健康的情緒調節方式？',o:['寫下感受','找信任的人聊聊','長期用酒精麻痺情緒','做短暫放鬆練習'],a:2,exp:'用酒精或其他傷害性方式逃避情緒，可能造成更多健康風險。'},
+  {cat:'情緒健康',q:'同理他人時，較合適的表達是？',o:['你怎麼這麼脆弱','我聽到你現在很難受','這沒什麼吧','不要再講了'],a:1,exp:'同理可以先反映對方感受，不急著否定或給建議。'},
+  {cat:'情緒健康',q:'情緒與身體的關係，下列何者較正確？',o:['情緒不會影響身體','焦慮可能伴隨心跳加速','難過一定沒有身體反應','生氣只會影響別人'],a:1,exp:'情緒常伴隨心跳、呼吸、肌肉緊繃等身體反應。'},
+  {cat:'壓力調適',q:'壓力很大時，下列哪一項較能幫助調節？',o:['深呼吸並短暫休息','連續熬夜完成所有事','完全不求助','一直滑手機到天亮'],a:0,exp:'短暫休息、呼吸調節與尋求支持，都能協助身心重新穩定。'},
+  {cat:'壓力調適',q:'長期壓力可能對身體造成什麼影響？',o:['完全沒有影響','睡眠、免疫與情緒受影響','一定會立刻變強壯','只會影響身高'],a:1,exp:'長期壓力可能影響睡眠、免疫、情緒與生活功能。'},
+  {cat:'壓力調適',q:'遇到任務很多時，較好的做法是？',o:['列出優先順序','全部放棄','先責罵自己','不吃不睡完成'],a:0,exp:'把任務拆小、排序與尋求協助，能降低壓力負荷。'},
+  {cat:'壓力調適',q:'下列哪一項比較像「問題焦點因應」？',o:['規劃讀書時程','只責怪自己','完全逃避','假裝沒有考試'],a:0,exp:'問題焦點因應是針對壓力來源採取實際解決行動。'},
+  {cat:'壓力調適',q:'下列哪一項比較像「情緒焦點因應」？',o:['調整呼吸讓自己平穩','列出所有待辦','查詢資料','完成報名表'],a:0,exp:'情緒焦點因應主要協助自己處理壓力帶來的情緒反應。'},
+
+  {cat:'飲食營養',q:'想增加膳食纖維，下列哪一種選擇較合適？',o:['含糖飲料','白吐司','燕麥與蔬菜','炸雞排'],a:2,exp:'膳食纖維主要來自全穀雜糧、蔬菜、水果與豆類。'},
+  {cat:'飲食營養',q:'日常減少含糖飲料，較可行的做法是？',o:['從半糖改微糖或無糖','每天多喝一杯全糖','只在半夜喝','完全不喝水'],a:0,exp:'行為改變可從小步驟開始，逐步降低甜度較容易持續。'},
+  {cat:'飲食營養',q:'世界衛生組織建議成人每日鈉攝取量應低於多少？',o:['1000毫克','2000毫克','4000毫克','6000毫克'],a:1,exp:'鈉攝取過多與高血壓風險有關，日常可從少喝湯汁、少用醬料開始。'},
+  {cat:'飲食營養',q:'下列哪一項較符合均衡飲食？',o:['只吃肉不吃菜','每天只喝飲料','全穀、蛋白質、蔬果搭配','完全不吃早餐'],a:2,exp:'均衡飲食強調食物多樣化，並注意蔬果、全穀與蛋白質來源。'},
+  {cat:'飲食營養',q:'看營養標示時，想控制糖分應優先注意哪一項？',o:['總糖或糖含量','包裝顏色','廣告詞','字體大小'],a:0,exp:'營養標示可幫助判斷糖、鈉、熱量與脂肪含量。'},
+  {cat:'飲食營養',q:'下列哪一項比較可能是隱形糖來源？',o:['白開水','無糖茶','調味乳與手搖飲','新鮮青菜'],a:2,exp:'調味乳、含糖飲料、甜點與部分加工食品都可能含有較多糖。'},
+  {cat:'飲食營養',q:'想補充鈣質，下列哪一類食物較適合？',o:['含鈣乳品或豆製品','糖果','汽水','洋芋片'],a:0,exp:'乳品、小魚乾、豆製品與深綠色蔬菜等可作為鈣質來源。'},
+  {cat:'飲食營養',q:'下列哪一項較可能提高心血管風險？',o:['反式脂肪攝取過多','多吃蔬菜','規律活動','足夠睡眠'],a:0,exp:'反式脂肪攝取過多可能增加心血管疾病風險。'},
+  {cat:'飲食營養',q:'每日喝水較好的原則是？',o:['只靠含糖飲料補水','完全等口渴才喝','分次補充白開水','運動時完全不喝水'],a:2,exp:'分次喝水、以白開水為主，可幫助維持身體水分平衡。'},
+  {cat:'飲食營養',q:'選擇外食時，哪一種做法較健康？',o:['加很多醬料','選擇有蔬菜與蛋白質的餐點','只吃炸物','每餐都喝全糖飲料'],a:1,exp:'外食可優先注意蔬菜量、蛋白質來源與少油少鹽。'},
+
+  {cat:'身體活動',q:'成人每週至少應累積多少中等強度有氧活動？',o:['30分鐘','60分鐘','150分鐘','500分鐘'],a:2,exp:'可分散到一週完成，例如每週5天、每天30分鐘快走。'},
+  {cat:'身體活動',q:'肌力訓練較建議的頻率是？',o:['完全不用','每週2天以上','每月一次','只有考試前'],a:1,exp:'肌力訓練有助維持肌肉量、骨骼健康與日常活動能力。'},
+  {cat:'身體活動',q:'久坐讀書或工作時，較建議怎麼做？',o:['連續坐滿6小時','每隔一段時間起身活動','只靠喝咖啡','完全不伸展'],a:1,exp:'每30至60分鐘起身走動或伸展，可減少久坐影響。'},
+  {cat:'身體活動',q:'下列哪一項屬於中等強度活動的常見例子？',o:['快走','躺著滑手機','坐著看電視','睡覺'],a:0,exp:'快走、騎腳踏車、跳舞等都可能達到中等強度。'},
+  {cat:'身體活動',q:'運動前暖身的主要目的較接近哪一項？',o:['增加受傷風險','讓身體逐步進入活動狀態','讓自己更疲累','完全沒有作用'],a:1,exp:'暖身能讓心跳、肌肉與關節逐步準備好，降低受傷機率。'},
+  {cat:'身體活動',q:'運動後伸展的目的較接近哪一項？',o:['幫助身體緩和','讓受傷更嚴重','完全沒必要','取代所有運動'],a:0,exp:'運動後伸展與緩和可幫助身體逐漸恢復。'},
+  {cat:'身體活動',q:'想增加日常活動量，下列哪一項較可行？',o:['能走樓梯時走樓梯','整天不動','只坐電梯','完全不出門'],a:0,exp:'日常活動量可從走路、樓梯、短暫伸展等小行動累積。'},
+
+  {cat:'睡眠健康',q:'一般成人較建議的睡眠時間約為？',o:['3至4小時','5小時以下','7至9小時','12小時以上'],a:2,exp:'除了時數，也要注意規律作息與睡前減少螢幕刺激。'},
+  {cat:'睡眠健康',q:'睡前較不建議的行為是？',o:['放鬆伸展','固定睡覺時間','大量攝取咖啡因','降低螢幕刺激'],a:2,exp:'咖啡因與強光刺激可能影響入睡與睡眠品質。'},
+  {cat:'睡眠健康',q:'良好睡眠衛生較包含哪一項？',o:['每天睡覺時間差很多','睡前大量滑手機','維持規律作息','越晚睡越健康'],a:2,exp:'規律作息、舒適環境與睡前放鬆有助睡眠。'},
+  {cat:'睡眠健康',q:'如果晚上睡不著，下列哪一項較合適？',o:['一直躺著焦慮','做放鬆練習並降低刺激','喝很多咖啡','打開強光繼續滑手機'],a:1,exp:'降低刺激、放鬆練習與規律作息有助改善睡眠。'},
+  {cat:'睡眠健康',q:'長期睡眠不足較可能影響？',o:['注意力與情緒','讓人永遠更有效率','完全沒有影響','只影響鞋子尺寸'],a:0,exp:'睡眠不足可能影響注意力、記憶、情緒與免疫功能。'},
+
+  {cat:'慢性病預防',q:'在台灣，成人 BMI 達多少以上屬於肥胖？',o:['18.5','24','27','35'],a:2,exp:'BMI 是初步篩檢指標，仍需搭配腰圍與生活型態評估。'},
+  {cat:'慢性病預防',q:'量血壓前，較建議先安靜休息多久？',o:['不用休息','約1分鐘','約5分鐘','30分鐘以上'],a:2,exp:'測量前靜坐可提升數值準確性。'},
+  {cat:'慢性病預防',q:'高血壓與下列哪一項生活習慣較相關？',o:['高鹽飲食','規律運動','足夠睡眠','多吃蔬菜'],a:0,exp:'高鹽飲食、肥胖、缺乏活動與壓力都可能增加高血壓風險。'},
+  {cat:'慢性病預防',q:'糖尿病預防較重要的生活方式包含？',o:['規律活動與均衡飲食','每天喝全糖飲料','完全不運動','只吃宵夜'],a:0,exp:'規律活動、控制糖分與均衡飲食有助降低代謝風險。'},
+  {cat:'慢性病預防',q:'腰圍過高主要提醒我們注意什麼？',o:['腹部肥胖與代謝風險','頭髮健康','視力狀況','身高變化'],a:0,exp:'腰圍可反映腹部脂肪，與代謝症候群風險有關。'},
+  {cat:'慢性病預防',q:'定期量血壓的意義是？',o:['及早發現異常','讓血壓一定升高','完全沒有用途','取代所有治療'],a:0,exp:'定期測量有助及早發現異常並進一步諮詢專業。'},
+  {cat:'慢性病預防',q:'預防骨質疏鬆較重要的是？',o:['鈣質、維生素D與負重活動','完全不曬太陽','長期不活動','只喝含糖飲料'],a:0,exp:'骨骼健康與營養、日照、活動量都有關。'},
+
+  {cat:'急救知能',q:'CPR 胸外按壓速率較建議為每分鐘多少下？',o:['40至60下','60至80下','100至120下','160至180下'],a:2,exp:'遇到無反應且無正常呼吸者，應儘快求救、使用 AED 並開始 CPR。'},
+  {cat:'急救知能',q:'中風 FAST 的 S 主要指什麼？',o:['微笑是否歪斜','手是否無力','說話是否不清楚','趕快記下時間'],a:2,exp:'FAST 可協助辨識中風警訊，懷疑中風要儘速就醫。'},
+  {cat:'急救知能',q:'使用 AED 時較正確的觀念是？',o:['只有醫師可以使用','依照語音指示操作','越晚使用越好','貼片可隨便貼'],a:1,exp:'AED 會有語音指示，民眾可依步驟協助急救。'},
+  {cat:'急救知能',q:'看到有人疑似昏倒且無反應，第一步較合適的是？',o:['確認安全並呼叫求助','直接離開','先拍照上傳','等待很久再說'],a:0,exp:'急救前需確認環境安全，並立即呼叫協助。'},
+  {cat:'急救知能',q:'燒燙傷初步處理常聽到的「沖」是指？',o:['用流動清水沖洗降溫','用醬油塗抹','用牙膏塗抹','直接冰敷很久'],a:0,exp:'燒燙傷可先以流動清水沖洗，並視情況就醫。'},
+  {cat:'急救知能',q:'流鼻血時，較建議的姿勢是？',o:['身體微前傾並壓迫鼻翼','頭往後仰','立刻劇烈運動','用力擤鼻子'],a:0,exp:'微前傾與壓迫鼻翼可協助止血，避免血液倒流。'},
+
+  {cat:'傳染病防治',q:'洗手時機中，下列哪一項最需要洗手？',o:['吃東西前','滑手機前','看電視前','睡醒後立刻'],a:0,exp:'飯前、如廁後、擤鼻涕後、接觸公共物品後，都是重要洗手時機。'},
+  {cat:'傳染病防治',q:'流感疫苗通常建議多久接種一次？',o:['每月','每年','每五年','一生一次'],a:1,exp:'流感病毒容易變異，每年接種可提高保護力。'},
+  {cat:'傳染病防治',q:'咳嗽或打噴嚏時，較好的做法是？',o:['對著別人咳','用手肘或衛生紙遮掩','完全不遮','故意靠近人群'],a:1,exp:'咳嗽禮節可減少飛沫傳播風險。'},
+  {cat:'傳染病防治',q:'正確洗手較強調哪一項？',o:['只沾一下水','使用肥皂並搓洗足夠時間','用衣服擦一擦','只洗手背'],a:1,exp:'洗手需搭配肥皂、搓洗手心手背指縫等部位。'},
+  {cat:'傳染病防治',q:'發燒且有呼吸道症狀時，較合適的做法是？',o:['戴口罩並視情況就醫','故意參加人擠人的活動','完全不休息','共用餐具'],a:0,exp:'有症狀時應降低傳播風險，必要時就醫。'},
+  {cat:'傳染病防治',q:'HIV 主要不會透過下列哪一項傳播？',o:['握手與共同用餐','血液','性行為體液接觸','母子垂直感染'],a:0,exp:'一般日常接觸如握手、共餐不會傳播 HIV。'},
+
+  {cat:'健康識能',q:'看到網路健康資訊時，較好的判斷方式是？',o:['只看標題','看來源、日期與證據','朋友轉傳就相信','越誇張越真'],a:1,exp:'健康資訊應確認來源可信度、日期與證據，避免被誤導。'},
+  {cat:'健康識能',q:'下列哪一句健康宣稱最需要懷疑？',o:['均衡飲食有助健康','一週保證瘦10公斤且不用運動','睡眠會影響精神','運動可改善體能'],a:1,exp:'過度誇大、保證快速見效、沒有證據的宣稱都需提高警覺。'},
+  {cat:'健康識能',q:'選擇健康資訊時，哪一種來源通常較可信？',o:['政府或醫療專業機構','匿名截圖','沒有來源的短影片','只靠留言區'],a:0,exp:'政府、醫療機構、學術單位與專業人員通常較具可信度。'},
+  {cat:'健康識能',q:'健康資訊中的「個人見證」應如何看待？',o:['可參考但不能當成唯一證據','一定等於科學證據','完全不用看來源','越誇張越可信'],a:0,exp:'個人經驗不等於普遍有效，仍需看證據與專業建議。'},
+  {cat:'健康識能',q:'看到「天然就一定安全」的說法，較好的判斷是？',o:['仍需看成分、劑量與證據','一定完全安全','一定能治病','不用看標示'],a:0,exp:'天然不代表絕對安全，仍需注意劑量、交互作用與適用對象。'},
+  {cat:'健康識能',q:'購買健康產品前，較建議先確認什麼？',o:['是否有合法標示與可信資訊','包裝越亮越好','朋友說有效就買','越貴越有效'],a:0,exp:'應確認來源、標示、成分與是否涉及誇大療效。'},
+
+  {cat:'癌症防治',q:'口腔癌重要危險因子包含下列哪一項？',o:['多喝水','嚼檳榔、吸菸、飲酒','規律運動','吃青菜'],a:1,exp:'檳榔、菸與酒會提高口腔癌風險。'},
+  {cat:'癌症防治',q:'下列哪一項屬於台灣常見癌症篩檢項目？',o:['乳癌篩檢','身高篩檢','頭髮篩檢','視力遊戲'],a:0,exp:'常見篩檢包含大腸癌、乳癌、子宮頸癌、口腔癌等。'},
+  {cat:'癌症防治',q:'若口腔潰瘍長期未癒合，較好的做法是？',o:['持續忽略','自行亂擦偏方','就醫檢查','只喝飲料'],a:2,exp:'口腔異常久未癒合應提高警覺並就醫檢查。'},
+  {cat:'癌症防治',q:'大腸癌篩檢常見方式之一是？',o:['糞便潛血檢查','身高測量','聽力測驗','握力測驗'],a:0,exp:'糞便潛血檢查是常見的大腸癌篩檢方式之一。'},
+  {cat:'癌症防治',q:'防曬與哪一類健康風險較相關？',o:['皮膚曬傷與皮膚癌風險','近視一定消失','立即增高','完全不會中暑'],a:0,exp:'適當防曬可降低曬傷與紫外線相關風險。'},
+
+  {cat:'菸酒檳榔',q:'下列哪一項與口腔癌風險最相關？',o:['嚼檳榔','喝白開水','吃青菜','散步'],a:0,exp:'嚼檳榔是口腔癌的重要危險因子之一。'},
+  {cat:'菸酒檳榔',q:'二手菸對健康的影響，下列何者較正確？',o:['也會增加健康風險','完全無害','只有聞起來不好','可以取代空氣清淨'],a:0,exp:'二手菸會增加呼吸道與心血管等健康風險。'},
+  {cat:'菸酒檳榔',q:'拒絕菸酒檳榔時，較可行的策略是？',o:['準備清楚拒絕語句','不好意思就接受','一定要配合朋友','覺得一次沒差所以天天用'],a:0,exp:'可事先準備拒絕語句，並尋找支持自己的同伴。'},
+
+  {cat:'性健康',q:'預防性傳染病時，下列哪一項較重要？',o:['正確使用保險套與安全性行為','完全不溝通','相信外表判斷','共用針具'],a:0,exp:'安全性行為、篩檢與溝通有助降低性傳染病風險。'},
+  {cat:'性健康',q:'關於性同意，下列何者較正確？',o:['同意應清楚、自由且可撤回','沉默永遠等於同意','交往就不需同意','喝醉也能有效同意'],a:0,exp:'性同意需清楚、自願、可撤回，且不應在受脅迫或無法判斷時取得。'},
+  {cat:'性健康',q:'HPV 疫苗主要與哪類疾病預防較相關？',o:['部分 HPV 相關癌症與感染','骨折','近視','中暑'],a:0,exp:'HPV 疫苗可降低部分 HPV 相關疾病風險。'},
+
+  {cat:'視力與姿勢',q:'長時間用眼時，較建議怎麼做？',o:['定時休息與看遠方','一直盯螢幕不休息','關燈滑手機','越近看越好'],a:0,exp:'定時休息、適當距離與光線可降低眼睛疲勞。'},
+  {cat:'視力與姿勢',q:'使用電腦時，較好的姿勢是？',o:['螢幕高度適中、背部有支撐','整個人趴在桌上','脖子長時間前傾','鍵盤放很遠'],a:0,exp:'良好姿勢可降低肩頸與背部不適。'},
+  {cat:'視力與姿勢',q:'下列哪一項容易造成肩頸不適？',o:['長時間低頭滑手機','定時伸展','調整螢幕高度','坐姿支撐良好'],a:0,exp:'長時間低頭會增加頸部負擔。'},
+
+  {cat:'環境健康',q:'天氣炎熱時，預防中暑較重要的是？',o:['補充水分並避免長時間曝曬','完全不喝水','穿厚重衣物暴曬','忽略頭暈症狀'],a:0,exp:'高溫時需注意補水、休息、遮蔭與身體警訊。'},
+  {cat:'環境健康',q:'空氣品質不佳時，較建議怎麼做？',o:['減少戶外劇烈活動','在戶外劇烈跑步','故意開窗吸入髒空氣','完全不看警示'],a:0,exp:'空品不佳時可減少戶外劇烈活動，敏感族群更需注意。'},
+  {cat:'環境健康',q:'噪音長期暴露可能影響？',o:['聽力與壓力','一定讓視力變好','完全沒有影響','只會影響身高'],a:0,exp:'長期噪音可能影響聽力、睡眠與壓力反應。'}
+];
+
+const TOWERS={
+  emotion:{emoji:'🧘',name:'情緒塔',cost:90,range:112,damage:0.18,rate:16,color:'#a78bfa',slow:.42,splash:0,desc:'持續緩速，適合放在轉彎處。'},
+  sport:{emoji:'🏃',name:'運動塔',cost:110,range:102,damage:0.62,rate:12,color:'#38bdf8',slow:0,splash:0,desc:'高速單體攻擊，適合補刀。'},
+  food:{emoji:'🥗',name:'營養塔',cost:145,range:128,damage:0.38,rate:24,color:'#22c55e',slow:0,splash:44,desc:'範圍傷害，可清一群敵人。'},
+  support:{emoji:'💬',name:'支持塔',cost:180,range:132,damage:1.25,rate:34,color:'#fb7185',slow:.18,splash:0,desc:'高傷害重砲，適合守終點。'}
+};
+const ENEMY_TYPES=[
+  {emoji:'😡',name:'壓力怪',hp:3.2,speed:.72,color:'#fb7185'},
+  {emoji:'🍟',name:'高油怪',hp:4.4,speed:.52,color:'#f97316'},
+  {emoji:'😴',name:'熬夜怪',hp:2.8,speed:.86,color:'#a78bfa'},
+  {emoji:'📱',name:'久坐怪',hp:5.2,speed:.44,color:'#38bdf8'},
+  {emoji:'🦠',name:'病毒怪',hp:3.6,speed:.66,color:'#22c55e'},
+  {emoji:'🚬',name:'菸害怪',hp:4.0,speed:.58,color:'#94a3b8'},
+  {emoji:'🥤',name:'糖分怪',hp:3.4,speed:.75,color:'#f472b6'}
+];
+
+const cv=document.getElementById('game'),ctx=cv.getContext('2d'),W=440,H=550;
+const path=[{x:0,y:92},{x:96,y:92},{x:96,y:205},{x:314,y:205},{x:314,y:330},{x:122,y:330},{x:122,y:455},{x:440,y:455}];
+let life,energy,score,wave,enemies,towers,beams,particles,spawnTimer,spawnLeft,waveActive,paused,ended,selectedTower,questionOrder,qIndex,wrongs,answered,frameId,killCount,usedQuestionIds;
+
+function $(id){return document.getElementById(id)}
+function shuffle(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function factor(){return $('difficulty').value==='easy'?.82:$('difficulty').value==='hard'?1.28:1}
+
+function buildQuestionOrder(){
+  const indexed=QUESTIONS.map((q,i)=>({...q,_id:i}));
+  const groups={};
+  indexed.forEach(q=>{if(!groups[q.cat])groups[q.cat]=[];groups[q.cat].push(q)});
+  Object.keys(groups).forEach(cat=>groups[cat]=shuffle(groups[cat]));
+  const cats=shuffle(Object.keys(groups));
+  const result=[];
+  let added=true, cursor=0;
+  while(added){
+    added=false;
+    for(let i=0;i<cats.length;i++){
+      const cat=cats[(i+cursor)%cats.length];
+      if(groups[cat].length){
+        result.push(groups[cat].pop());
+        added=true;
+      }
+    }
+    cursor++;
+  }
+  return result;
+}
+
+function nextQuestionObject(){
+  if(qIndex>=questionOrder.length){
+    questionOrder=buildQuestionOrder();
+    qIndex=0;
+  }
+  return questionOrder[qIndex];
+}
+
+function init(){
+  life=12; energy=0; score=0; wave=1;
+  enemies=[]; towers=[]; beams=[]; particles=[];
+  spawnTimer=0; spawnLeft=0; waveActive=false; paused=false; ended=false;
+  selectedTower='emotion'; questionOrder=buildQuestionOrder(); qIndex=0; wrongs=[]; answered=0; killCount=0; usedQuestionIds=new Set();
+  $('overlay').style.display='none'; $('pauseBtn').textContent='暫停';
+  loadQuestion(); startWave(); updateUI();
+  if(frameId)cancelAnimationFrame(frameId);
+  frameId=requestAnimationFrame(loop);
+}
+
+function loadQuestion(){
+  const q=nextQuestionObject();
+  $('tag').textContent=q.cat;
+  $('hint').textContent='答對 +60 能量｜答錯 -30 能量';
+  $('qtext').textContent=q.q;
+  $('feedback').textContent='';
+  $('feedback').className='feedback';
+  const ans=$('answers'); ans.innerHTML='';
+  q.o.forEach((txt,i)=>{
+    const b=document.createElement('button');
+    b.className='ans'; b.textContent=txt; b.onclick=()=>answer(i);
+    ans.appendChild(b);
+  });
+}
+
+function answer(i){
+  if(ended)return;
+  const q=nextQuestionObject();
+  answered++;
+  usedQuestionIds.add(q._id);
+  if(i===q.a){
+    energy+=60; score+=70;
+    $('feedback').textContent='✅ 正確！獲得 60 能量｜'+q.exp;
+    $('feedback').className='feedback ok';
+    spark(350,68,'#22c55e',18);
+  }else{
+    energy=Math.max(0,energy-30);
+    score=Math.max(0,score-20);
+    wrongs.push({q:q.q,chosen:q.o[i],correct:q.o[q.a],exp:q.exp});
+    $('feedback').textContent='❌ 答錯，扣除 30 能量。正解：「'+q.o[q.a]+'」。'+q.exp;
+    $('feedback').className='feedback bad';
+    spark(350,68,'#ef4444',12);
+  }
+  qIndex++;
+  updateUI();
+  setTimeout(loadQuestion,650);
+}
+
+function startWave(){
+  if(wave>7){finish(true);return}
+  waveActive=true;
+  spawnLeft=6+wave*3;
+  spawnTimer=26;
+  $('hint').textContent='第 '+wave+' 波風險怪入侵中';
+}
+
+function spawnEnemy(){
+  const base=ENEMY_TYPES[Math.floor(Math.random()*ENEMY_TYPES.length)];
+  const f=factor();
+  const hp=(base.hp+wave*.42)*f;
+  enemies.push({
+    x:path[0].x,y:path[0].y,seg:0,progress:0,
+    hp,maxHp:hp,
+    speed:(base.speed+wave*.026)*f,
+    slowMul:1,slowTime:0,
+    emoji:base.emoji,name:base.name,color:base.color,
+    reward:20+wave*5,dead:false
+  });
+}
+
+function update(){
+  if(waveActive){
+    spawnTimer--;
+    if(spawnTimer<=0&&spawnLeft>0){
+      spawnEnemy(); spawnLeft--;
+      spawnTimer=Math.max(30-wave*2,15);
+    }
+    if(spawnLeft<=0&&enemies.length===0){
+      wave++; score+=150; waveActive=false;
+      spark(W/2,250,'#38bdf8',28);
+      setTimeout(()=>{if(!ended)startWave()},900);
+    }
+  }
+  moveEnemies();
+  attackTowers();
+  beams.forEach(b=>b.life--); beams=beams.filter(b=>b.life>0);
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life--}); particles=particles.filter(p=>p.life>0);
+  updateUI();
+}
+
+function moveEnemies(){
+  enemies.forEach(e=>{
+    if(e.slowTime>0)e.slowTime--; else e.slowMul=1;
+    const a=path[e.seg], b=path[e.seg+1]; if(!b)return;
+    const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy);
+    e.progress+=e.speed*e.slowMul;
+    if(e.progress>=len){
+      e.seg++; e.progress=0;
+      if(e.seg>=path.length-1){
+        e.dead=true; life--; spark(W-40,H-92,'#ef4444',20);
+        if(life<=0)finish(false);
+        return;
+      }
+    }
+    const na=path[e.seg], nb=path[e.seg+1];
+    if(nb){
+      const ndx=nb.x-na.x, ndy=nb.y-na.y, nlen=Math.hypot(ndx,ndy);
+      e.x=na.x+ndx*(e.progress/nlen); e.y=na.y+ndy*(e.progress/nlen);
+    }
+  });
+  enemies=enemies.filter(e=>!e.dead);
+}
+
+function attackTowers(){
+  towers.forEach(t=>{
+    t.cool=Math.max(0,t.cool-1);
+    if(t.cool>0)return;
+    const spec=TOWERS[t.type];
+    let target=null,best=-1;
+    enemies.forEach(e=>{
+      const d=Math.hypot(e.x-t.x,e.y-t.y);
+      if(d<=spec.range){
+        const progress=e.seg*1000+e.progress;
+        if(progress>best){best=progress;target=e}
+      }
+    });
+    if(!target)return;
+    t.cool=spec.rate;
+    damageEnemy(target,spec.damage,spec,t);
+    if(spec.splash>0){
+      enemies.forEach(e=>{
+        if(e!==target&&Math.hypot(e.x-target.x,e.y-target.y)<=spec.splash){
+          damageEnemy(e,spec.damage*.58,spec,t,true);
+        }
+      });
+    }
+    beams.push({x:t.x,y:t.y,tx:target.x,ty:target.y,color:spec.color,life:10,splash:spec.splash});
+  });
+}
+
+function damageEnemy(e,amount,spec,t,isSplash){
+  e.hp-=amount;
+  if(spec.slow){e.slowMul=Math.min(e.slowMul,1-spec.slow);e.slowTime=34}
+  if(!isSplash)spark(e.x,e.y,spec.color,3);
+  if(e.hp<=0&&!e.dead){
+    e.dead=true;
+    killCount++;
+    score+=e.reward; // 擊殺只加分，不增加能量
+    spark(e.x,e.y,spec.color,16);
+  }
+}
+
+function canPlace(x,y){
+  for(let i=0;i<path.length-1;i++){
+    const a=path[i],b=path[i+1];
+    if(distPointSeg(x,y,a.x,a.y,b.x,b.y)<38)return false;
+  }
+  for(const t of towers){if(Math.hypot(x-t.x,y-t.y)<38)return false}
+  return x>20&&x<W-20&&y>24&&y<H-24;
+}
+function placeTower(x,y){
+  if(!selectedTower){msg('請先選擇一種防禦塔。','bad');return}
+  const spec=TOWERS[selectedTower];
+  if(energy<spec.cost){msg('能量不足。能量只能靠答題取得，目前需要 '+spec.cost+' 能量。','bad');return}
+  if(!canPlace(x,y)){msg('這裡不能放塔，請避開道路、基地與其他塔。','bad');return}
+  energy-=spec.cost;
+  towers.push({x,y,type:selectedTower,cool:0,level:1});
+  msg('已放置 '+spec.name+'：'+spec.desc,'ok');
+  spark(x,y,spec.color,18);
+  updateUI();
+}
+function msg(text,cls){$('feedback').textContent=text;$('feedback').className='feedback '+cls}
+
+function distPointSeg(px,py,x1,y1,x2,y2){
+  const A=px-x1,B=py-y1,C=x2-x1,D=y2-y1,dot=A*C+B*D,len=C*C+D*D;
+  let t=len?dot/len:-1;t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(x1+t*C),py-(y1+t*D));
+}
+function updateUI(){
+  $('life').textContent=life; $('energy').textContent=energy; $('score').textContent=score;
+  $('wave').textContent=Math.min(wave,7)+'/7';
+  document.querySelectorAll('.tower-btn').forEach(b=>{
+    const type=b.dataset.type;
+    b.classList.toggle('selected',selectedTower===type);
+    b.disabled=energy<TOWERS[type].cost;
+  });
+}
+
+function finish(win){
+  ended=true; cancelAnimationFrame(frameId);
+  const rate=answered?Math.round((answered-wrongs.length)/answered*100):0;
+  let review='';
+  if(wrongs.length){
+    review='<div class="review">'+wrongs.map((w,i)=>'<div class="review-item"><b>'+(i+1)+'. '+w.q+'</b><em>你的答案：'+w.chosen+'</em><span>正確答案：'+w.correct+'</span><span>重點：'+w.exp+'</span></div>').join('')+'</div>';
+  }else{
+    review='<div class="note" style="text-align:center">本次沒有答錯題目，可以請玩家分享防線配置策略。</div>';
+  }
+  $('overlay').style.display='flex';
+  $('overlay').innerHTML='<div class="title">'+(win?'防守成功 🎉':'健康防線失守 ⚠️')+'</div><div class="subtitle">得分：'+score+'｜擊退：'+killCount+' 隻｜答題正確率：'+rate+'%｜作答題數：'+answered+'｜不同題目數：'+usedQuestionIds.size+'｜已建塔數：'+towers.length+'</div>'+review+'<button class="btn" onclick="init()">再玩一次 🔄</button><button class="btn secondary" onclick="location.reload()">回到說明頁</button>';
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b2a44');g.addColorStop(.62,'#07111f');g.addColorStop(1,'#06101c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<42;i++){ctx.fillStyle=i%6?'rgba(148,163,184,.16)':'rgba(125,211,252,.35)';ctx.fillRect((i*79+Date.now()/90)%W,(i*53+Date.now()/160)%H,i%7?1.4:2.4,i%7?1.4:2.4)}
+  drawPath();drawBase();towers.forEach(drawTower);enemies.forEach(drawEnemy);beams.forEach(drawBeam);particles.forEach(drawParticle);
+  if(selectedTower){ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='900 12px Noto Sans TC';ctx.textAlign='center';ctx.fillText('目前選擇：'+TOWERS[selectedTower].name+'｜點擊草地放置',W/2,22)}
+  if(paused&&!ended){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='900 28px Noto Sans TC';ctx.textAlign='center';ctx.fillText('暫停中',W/2,H/2)}
+}
+function drawPath(){
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(245,158,11,.24)';ctx.lineWidth=56;ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+  ctx.strokeStyle='rgba(245,158,11,.63)';ctx.lineWidth=36;ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+  ctx.strokeStyle='rgba(120,53,15,.85)';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.setLineDash([]);
+}
+function drawBase(){
+  ctx.fillStyle='#22c55e';roundRect(ctx,W-82,H-118,68,64,14);ctx.fill();
+  ctx.fillStyle='#052e16';ctx.font='900 28px Noto Sans TC';ctx.textAlign='center';ctx.fillText('❤',W-48,H-78);
+  ctx.fillStyle='#d1fae5';ctx.font='900 11px Noto Sans TC';ctx.fillText('健康基地',W-48,H-43);
+  ctx.fillStyle='#ef4444';roundRect(ctx,-8,61,54,62,14);ctx.fill();
+  ctx.fillStyle='white';ctx.font='900 12px Noto Sans TC';ctx.fillText('入口',20,96);
+}
+function drawTower(t){
+  const s=TOWERS[t.type];
+  ctx.globalAlpha=.12;ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(t.x,t.y,s.range,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(t.x,t.y,19,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#0f172a';ctx.beginPath();ctx.arc(t.x,t.y,13,0,Math.PI*2);ctx.fill();
+  ctx.font='900 20px Noto Sans TC';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.emoji,t.x,t.y+1);
+}
+function drawEnemy(e){
+  ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(e.x,e.y,17,0,Math.PI*2);ctx.fill();
+  ctx.font='900 19px Noto Sans TC';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.emoji,e.x,e.y+1);
+  if(e.slowMul<1){ctx.strokeStyle='rgba(167,139,250,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,21,0,Math.PI*2);ctx.stroke()}
+  ctx.fillStyle='rgba(15,23,42,.88)';roundRect(ctx,e.x-22,e.y-30,44,7,3);ctx.fill();
+  ctx.fillStyle=e.hp/e.maxHp>.4?'#22c55e':'#f87171';roundRect(ctx,e.x-22,e.y-30,44*Math.max(0,e.hp/e.maxHp),7,3);ctx.fill();
+}
+function drawBeam(b){
+  ctx.strokeStyle=b.color;ctx.globalAlpha=b.life/10;ctx.lineWidth=b.splash?5:3;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.tx,b.ty);ctx.stroke();
+  if(b.splash){ctx.globalAlpha=b.life/24;ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(b.tx,b.ty,b.splash,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;
+}
+function drawParticle(p){ctx.globalAlpha=Math.max(0,p.life/24);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.arcTo(x+w,y,x+w,y+r,r);c.lineTo(x+w,y+h-r);c.arcTo(x+w,y+h,x+w-r,y+h,r);c.lineTo(x+r,y+h);c.arcTo(x,y+h,x,y+h-r,r);c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r);c.closePath()}
+function spark(x,y,color,n){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*5,vy:(Math.random()-.5)*5,r:Math.random()*3+2,life:24,color})}
+function loop(){if(!paused&&!ended)update();draw();frameId=requestAnimationFrame(loop)}
+
+cv.addEventListener('click',e=>{if(ended||paused)return;const r=cv.getBoundingClientRect();placeTower((e.clientX-r.left)*(W/r.width),(e.clientY-r.top)*(H/r.height))});
+cv.addEventListener('touchstart',e=>{if(ended||paused)return;e.preventDefault();const r=cv.getBoundingClientRect(),t=e.touches[0];placeTower((t.clientX-r.left)*(W/r.width),(t.clientY-r.top)*(H/r.height))},{passive:false});
+document.querySelectorAll('.tower-btn').forEach(b=>b.onclick=()=>{selectedTower=b.dataset.type;updateUI()});
+$('startBtn').onclick=init;
+$('pauseBtn').onclick=function(){if(ended)return;paused=!paused;this.textContent=paused?'繼續':'暫停'};
+$('nextQBtn').onclick=function(){if(ended)return;qIndex++;loadQuestion()};
+updateUI();draw();
+</script>
+</body>
+</html>
